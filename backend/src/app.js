@@ -34,6 +34,9 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
+if (process.env.NODE_ENV !== 'production') {
+  allowedOrigins.push('http://127.0.0.1:5173', 'http://localhost:5173');
+}
 
 app.use(
   cors({

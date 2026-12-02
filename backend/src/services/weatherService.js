@@ -3,7 +3,14 @@ import ApiError from '../utils/ApiError.js';
 
 const WEATHER_URL = 'https://api.openweathermap.org/data/2.5/weather';
 
-export const isWeatherConfigured = () => Boolean(process.env.WEATHER_API_KEY);
+export const isWeatherConfigured = () => {
+  const key = process.env.WEATHER_API_KEY?.trim();
+  if (!key) return false;
+  if (/^https?:\/\//i.test(key)) return false;
+  if (/[{}\s]/.test(key)) return false;
+  if (/^(your[_ -]?weather[_ -]?api[_ -]?key|replace[_ -]?with[_ -]?.*)$/i.test(key)) return false;
+  return true;
+};
 
 /**
  * Simple rule-based indicators. These describe conditions that are generally
