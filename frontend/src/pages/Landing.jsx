@@ -72,6 +72,16 @@ export default function Landing() {
           </div>
         ))}
       </section>
+
+      <section className="landing-about" id="about">
+        <h2>Smarter crop care, from field to forecast</h2>
+        <p>AgriVision AI brings disease detection, weather insights, and practical advisory guidance into one workspace.</p>
+      </section>
+
+      <footer className="landing-contact" id="contact">
+        <span>AgriVision AI</span>
+        <a href="mailto:support@agrivision.ai">support@agrivision.ai</a>
+      </footer>
     </div>
   );
 }
