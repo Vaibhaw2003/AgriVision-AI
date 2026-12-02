@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getGeminiClient, getGeminiModel } from '../config/gemini.js';
+import { getGeminiClient, getGeminiFallbackModels } from '../config/gemini.js';
 import ApiError from '../utils/ApiError.js';
 
 const LANGUAGE_NAMES = {
@@ -19,7 +19,6 @@ const DEFAULT_DISCLAIMER =
   'This AI-generated assessment is preliminary and should be verified by an agricultural expert.';
 
 const TIMEOUT_MS = () => Number(process.env.GEMINI_TIMEOUT_MS || 45000);
-const MAX_RETRIES = 2;
 
 /* ------------------------------------------------------------------ */
 /* Prompt                                                             */
@@ -221,6 +220,11 @@ const isRetryable = (error) => {
     ['ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN'].includes(error?.code);
 };
 
+const shouldFallbackModel = (error) => {
+  const status = getStatus(error);
+  return isRetryable(error) || status === 404 || status === 429;
+};
+
 /** Maps SDK/network failures to safe client-facing errors. Details are logged, not returned. */
 const mapGeminiError = (error) => {
   if (error instanceof ApiError) return error;
@@ -237,17 +241,35 @@ const mapGeminiError = (error) => {
 
 const generateWithRetry = async (params) => {
   const ai = getGeminiClient();
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      return await withTimeout(ai.models.generateContent(params), TIMEOUT_MS());
-    } catch (error) {
-      if (attempt < MAX_RETRIES && isRetryable(error)) {
-        await sleep(800 * 2 ** attempt);
-        continue;
+  const models = getGeminiFallbackModels();
+  let lastError;
+
+  for (let m = 0; m < models.length; m += 1) {
+    const model = models[m];
+    const retries = m === 0 ? 1 : 0; // retry primary once, then fail over quickly to fallback models
+
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+      try {
+        const response = await withTimeout(ai.models.generateContent({ ...params, model }), TIMEOUT_MS());
+        return { response, model };
+      } catch (error) {
+        lastError = error;
+        if (attempt < retries && isRetryable(error)) {
+          await sleep(800);
+          continue;
+        }
+        break;
       }
-      throw mapGeminiError(error);
     }
+
+    if (m < models.length - 1 && shouldFallbackModel(lastError)) {
+      console.warn(`[Gemini] model "${model}" failed (${getStatus(lastError) ?? lastError?.message}), trying fallback...`);
+      continue;
+    }
+    break;
   }
+
+  throw mapGeminiError(lastError);
 };
 
 /**
@@ -255,10 +277,7 @@ const generateWithRetry = async (params) => {
  * @param {{ buffer: Buffer, mimeType: string, cropName?: string|null, language?: string }} input
  */
 export const analyzePlantImage = async ({ buffer, mimeType, cropName = null, language = 'en' }) => {
-  const model = getGeminiModel();
-
-  const response = await generateWithRetry({
-    model,
+  const { response, model } = await generateWithRetry({
     contents: [
       {
         role: 'user',

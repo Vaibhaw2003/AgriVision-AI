@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronDown, Leaf, BarChart3, Cloud, BookOpen } from 'lucide-react';
+import { ArrowRight, ChevronDown, Leaf, BarChart3, Cloud, BookOpen, LogOut } from 'lucide-react';
 import Logo from '../components/Logo.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const features = [
   { icon: Leaf, title: 'AI Disease Detection', text: 'Identify crop diseases with high accuracy' },
@@ -10,6 +12,9 @@ const features = [
 ];
 
 export default function Landing() {
+  const { user, logout } = useAuth();
+  const dashboardPath = user?.role === 'admin' ? '/admin' : '/dashboard';
+
   return (
     <div className="landing">
       <header className="nav-top">
@@ -21,9 +26,21 @@ export default function Landing() {
           <a href="#contact">Contact</a>
         </nav>
         <div className="nav-actions">
-          <button className="lang">EN <ChevronDown size={14} /></button>
-          <Link to="/dashboard" className="btn btn-ghost btn-sm">Login</Link>
-          <Link to="/dashboard" className="btn btn-primary btn-sm">Sign Up</Link>
+          <ThemeToggle />
+          <button type="button" className="lang">EN <ChevronDown size={14} /></button>
+          {user ? (
+            <>
+              <Link to={dashboardPath} className="btn btn-primary btn-sm">Dashboard</Link>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>
+                <LogOut size={14} /> Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="btn btn-ghost btn-sm">Login</Link>
+              <Link to="/signup" className="btn btn-primary btn-sm">Sign Up</Link>
+            </>
+          )}
         </div>
       </header>
 
@@ -37,7 +54,9 @@ export default function Landing() {
             insights, and receive expert farming guidance.
           </p>
           <div className="hero-cta">
-            <Link to="/dashboard" className="btn btn-primary">Get Started <ArrowRight size={16} /></Link>
+            <Link to={user ? dashboardPath : '/signup'} className="btn btn-primary">
+              Get Started <ArrowRight size={16} />
+            </Link>
             <a href="#features" className="btn btn-outline">Learn More</a>
           </div>
         </div>

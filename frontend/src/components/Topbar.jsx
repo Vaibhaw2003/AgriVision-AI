@@ -1,6 +1,12 @@
 import { Bell, ChevronDown } from 'lucide-react';
+import { useAuth } from '../context/AuthContext.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 
-export default function Topbar({ title, subtitle, user = 'Ramesh Kumar', initial = 'R', admin = false, children }) {
+export default function Topbar({ title, subtitle, user, initial, admin = false, children }) {
+  const { user: authUser } = useAuth();
+  const displayUser = user === undefined ? authUser?.name : user;
+  const displayInitial = initial || (displayUser ? displayUser.trim().charAt(0).toUpperCase() : 'U');
+
   return (
     <header className="topbar">
       <div>
@@ -9,11 +15,12 @@ export default function Topbar({ title, subtitle, user = 'Ramesh Kumar', initial
       </div>
       <div className="topbar-right">
         {children}
-        {(user || admin) && <Bell size={20} color="#44564a" />}
-        {user && (
+        <ThemeToggle />
+        {(displayUser || admin) && <Bell size={20} color="var(--muted)" />}
+        {displayUser && (
           <div className="avatar">
-            <span className="dot">{initial}</span>
-            {user}
+            <span className="dot">{displayInitial}</span>
+            {displayUser}
             {admin && <ChevronDown size={14} />}
           </div>
         )}

@@ -1,9 +1,10 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Sprout, ScanLine, History, BookOpen, Cloud, MessageSquare,
-  Users, BarChart3, Settings,
+  Users, BarChart3, Settings, LogOut,
 } from 'lucide-react';
 import Logo from './Logo.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export const userNav = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -26,30 +27,35 @@ export const adminNav = [
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
-// Only these routes exist so far; the rest are placeholders that stay on the current page.
-const LIVE = ['/dashboard', '/scan', '/history', '/admin'];
-
 export default function Sidebar({ items = userNav, activePath }) {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
   return (
     <aside className="sidebar">
       <Logo to="/" />
       <nav className="nav">
-        {items.map(({ to, label, icon: Icon }) => {
-          const live = LIVE.includes(to);
-          return (
-            <NavLink
-              key={to}
-              to={live ? to : activePath}
-              end
-              className={() => (to === activePath ? 'active' : '')}
-              onClick={(e) => !live && e.preventDefault()}
-            >
-              <Icon size={18} />
-              <span>{label}</span>
-            </NavLink>
-          );
-        })}
+        {items.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end
+            className={() => (to === activePath ? 'active' : '')}
+          >
+            <Icon size={18} />
+            <span>{label}</span>
+          </NavLink>
+        ))}
       </nav>
+      <button type="button" className="sidebar-logout" onClick={handleLogout}>
+        <LogOut size={18} />
+        <span>Logout</span>
+      </button>
     </aside>
   );
 }
